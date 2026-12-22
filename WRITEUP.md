@@ -2,7 +2,15 @@
 
 ## Result
 
-The website has 35 locations and the CRM had 121 accounts. 10 locations already matched with nothing to fix. The first run queued 35 proposals.
+The website has 35 locations and the CRM had 121 accounts. 10 locations already matched with nothing to fix. The first run queued 35 proposals. 34 were approved and 1 was rejected, the Ashtabula PO box.
+
+The changes are in the CRM copy. I compared every account and contact before and after.
+
+- The 35 website locations match 35 active Bellhaven accounts by name.
+- The three accounts covered by the billing SOP kept their parent. Only `chow_current_account` changed on them.
+- 6 accounts were created, 24 were updated and none were lost.
+- 4 administrators were added and 4 were set to inactive. No other contact changed.
+- Running the pipeline again found 0 new proposals.
 
 | Finding | Count | What approving does |
 |---|---|---|
@@ -58,10 +66,20 @@ GitHub Actions does run the tests on every push and publish a read-only demo on 
 ## Limits
 
 - The website says who operates a facility, not who legally owns it.
-- The API docs do not list the fields for writing a contact. The app uses the names the API returns, and the read back stops the approval if one is ignored.
 - Contacts on duplicate accounts stay there. This affects one person, Tricia Lindqvist at Owosso.
 - The cron job only runs while the machine is on. In production I would put the database and the job on a server.
 
-## Tools
+## What I would build next
 
-I built this with Claude. The 29 tests run the full approve, reject and re-run cycle on a local copy of the CRM, including the SOP cases. To check the administrator tests, I had Claude remove nine of its rules and safeguards one at a time. The tests missed two, so I had tests added, and now all nine are caught.
+- A phone number check. 17 facilities differ, and a person needs to confirm which number is right.
+- Ownership alerts, so a sales rep hears when the parent of one of their accounts changes.
+- More operators. The parent name and care types are already in `config.py`. Each new website needs its own scraper.
+- A shared database and sign-in, so several reviewers can work and each decision records who made it.
+
+## How I used AI
+
+I built this with Claude. I set the rules, the limits and the expected results, and it wrote the code. It was not allowed to write to the real CRM while building. I had the first review screen simplified because it was too crowded.
+
+Claude also entered the 35 decisions in the review app on my instruction. It approved Wooster first and read it back from the CRM before doing the rest.
+
+The 29 tests run the full approve, reject and re-run cycle on a local copy of the CRM, including the SOP cases. To check the administrator tests, I had Claude remove nine of its rules and safeguards one at a time. The tests missed two, so I had tests added, and now all nine are caught.

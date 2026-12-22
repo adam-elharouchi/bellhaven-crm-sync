@@ -1,4 +1,3 @@
 # Every day at 6:17 AM local time. Install with: crontab -e
-# Edit PROJECT to the folder this lives in. The job only queues proposals, it never writes to the CRM.
-PROJECT=/Users/adam/bellhaven-crm-sync
-17 6 * * * cd "$PROJECT" && mkdir -p logs && .venv/bin/python pipeline.py >> logs/pipeline.log 2>&1
+# Change the folder if the project lives somewhere else. The job only queues proposals, it never writes to the CRM.
+17 6 * * * cd "$HOME/bellhaven-crm-sync" && mkdir -p logs && .venv/bin/python pipeline.py >> logs/pipeline.log 2>&1

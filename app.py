@@ -103,7 +103,7 @@ def same_origin():
 @app.context_processor
 def helpers():
     return dict(labels=LABELS, crm_url=lambda i: f"{config.CRM_BROWSER}/{i}", live=config.CRM_BASE.startswith("https"),
-                change_rows=change_rows, evidence_rows=evidence_rows)
+                demo=config.DEMO, change_rows=change_rows, evidence_rows=evidence_rows)
 
 
 def queue(db):

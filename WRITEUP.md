@@ -53,6 +53,8 @@ Each proposal has a key made from the action, the account and the target values.
 
 Cron runs it daily at 6:17 AM (`schedule/crontab.txt`). I chose cron over GitHub Actions because the decision history is a local SQLite file, and an Actions runner starts empty each day.
 
+GitHub Actions does run the tests on every push and publish a read-only demo on test data. The real app is not hosted, because a public Approve button would let anyone write to the CRM.
+
 ## Limits
 
 - The website says who operates a facility, not who legally owns it.

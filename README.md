@@ -2,6 +2,8 @@
 
 Scrapes the Bellhaven website, compares it with the CRM, and queues proposed fixes for a person to approve or reject.
 
+Read-only demo on test data: https://adam-elharouchi.github.io/bellhaven-crm-sync/
+
 ## Set up
 
 ```
@@ -31,5 +33,6 @@ cp .env.example .env        # skip if .env is already there, then put the API to
 | `apply.py` | The only code that writes to the CRM, called by the Approve button |
 | `config.py` | Parent name, care type mapping, thresholds |
 | `schedule/crontab.txt` | Daily cron entry |
+| `.github/workflows/demo.yml`, `tests/build_demo.py` | Runs the tests on every push, then publishes the read-only demo |
 
 The design and the judgment calls are in `WRITEUP.md`.

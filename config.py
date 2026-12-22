@@ -15,6 +15,7 @@ CRM_BASE = os.environ.get("CRM_BASE", SITE + "/api/v1")
 CRM_TOKEN = os.environ.get("CRM_TOKEN", "")
 CRM_BROWSER = os.environ.get("CRM_BROWSER", f"{SITE}/crm/{CRM_TOKEN}/accounts")
 DB_PATH = os.environ.get("DB_PATH", str(ROOT / "state.db"))
+DEMO = bool(os.environ.get("DEMO"))  # read-only pages built by tests/build_demo.py
 PORT = int(os.environ.get("PORT", "5050"))
 
 PARENT_NAME = "Bellhaven Senior Living (Parent Account)"

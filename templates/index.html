@@ -39,7 +39,7 @@
 <a href="/locations" {% if tab=='locations' %}aria-current="page"{% endif %}>All locations</a></nav>
 <div class="bar__end">
 {% set total = todo|length + decided|length %}{% if total %}<div class="progress small muted"><progress max="{{ total }}" value="{{ decided|length }}" aria-label="Decided so far"></progress><span class="num">{{ decided|length }} of {{ total }} decided</span></div>{% endif %}
-<form method="post" action="/run"><button type="submit" class="btn" data-busy="Running">Run pipeline</button></form></div>
+<form method="post" action="/run"><button type="submit"{% if demo %} disabled{% endif %} class="btn" data-busy="Running">Run pipeline</button></form></div>
 </div></header>
 
 <main id="main" class="wrap" tabindex="-1">
@@ -47,7 +47,7 @@
 {% for c,m in get_flashed_messages(with_categories=true) %}<p class="msg msg--{{ c }}" role="status">{{ m.text }}{% if m.account_id %}<a href="{{ crm_url(m.account_id) }}" target="_blank" rel="noopener">Open in the CRM</a>{% endif %}</p>{% endfor %}
 {% if run %}{% if run.summary.error %}<p class="msg msg--bad">The last run failed at {{ run.at }}. Nothing was changed. {{ run.summary.error }}</p>{% endif %}
 {% for w in run.summary.warnings or [] %}<p class="msg msg--warn">{{ w }}</p>{% endfor %}{% endif %}
-<p class="msg">{% if live %}<b>Live CRM.</b> Approve writes to it straight away.{% else %}<b>Practice mode.</b> This is a local copy, the real CRM is not connected.{% endif %}
+<p class="msg">{% if demo %}<b>Read-only demo.</b> Test data and example decisions. The buttons are off here, the real app runs on the reviewer's machine.{% elif live %}<b>Live CRM.</b> Approve writes to it straight away.{% else %}<b>Practice mode.</b> This is a local copy, the real CRM is not connected.{% endif %}
 {% if run and not run.summary.error %} Last run {{ run.at }}, {{ run.summary.locations }} website locations and {{ run.summary.accounts }} CRM accounts.{% endif %}</p>
 </div>
 
@@ -74,8 +74,8 @@
 {% for r in related %}<li>{% if r.status in ('pending','failed') %}<a href="/?p={{ r.key }}">{{ r.title }}</a>{% else %}<span>{{ r.title }}</span><span class="chip {{ 'chip--ok' if r.status=='approved' else 'chip--bad' }}">{{ r.status|capitalize }}</span>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
 <div class="decide">
 <p class="small muted">{{ effect }} <span class="keys"><kbd>J</kbd> <kbd>K</kbd> move, <kbd>A</kbd> <kbd>R</kbd> jump to approve or reject.</span></p>
-<form class="reject" method="post" action="/reject/{{ item.key }}"><input class="input" id="reason" name="reason" placeholder="Reason (optional)" aria-label="Reason for rejecting" autocomplete="off"><button type="submit" class="btn">Reject</button></form>
-<form method="post" action="/approve/{{ item.key }}"><button type="submit" class="btn btn--primary" id="approve" data-busy="Writing">Approve</button></form>
+<form class="reject" method="post" action="/reject/{{ item.key }}"><input class="input"{% if demo %} disabled{% endif %} id="reason" name="reason" placeholder="Reason (optional)" aria-label="Reason for rejecting" autocomplete="off"><button type="submit"{% if demo %} disabled{% endif %} class="btn">Reject</button></form>
+<form method="post" action="/approve/{{ item.key }}"><button type="submit"{% if demo %} disabled{% endif %} class="btn btn--primary" id="approve" data-busy="Writing">Approve</button></form>
 </div>
 </article></div>
 {% elif run %}

@@ -45,7 +45,7 @@ This is why Riverbend Manor matches Bellhaven of Chagrin Falls with a completely
 
 ## Review app
 
-The queue is on the left and one decision is on the right. Each one shows the CRM value now beside the value after approval, then the website beside every CRM account involved. Matching values are dimmed with a tick, so the differences stand out. Items that need a closer look are marked Check. Deciding one opens the next.
+The queue is on the left and one decision is on the right. Each one leads with the one thing that changes, the main reason and the two buttons. The full evidence opens on request and puts the website beside every CRM account involved. Risky items carry a short warning above the buttons. Deciding one opens the next.
 
 ## Re-runs
 

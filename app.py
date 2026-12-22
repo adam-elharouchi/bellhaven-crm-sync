@@ -13,8 +13,8 @@ app = Flask(__name__)
 app.secret_key = "local-only"  # only signs one-time messages on 127.0.0.1
 
 KINDS = [  # key, heading, what approving does
-    ("chow_create", "Change of ownership, billing history kept", "Creates a new account and links the old one to it."),
-    ("chow_link", "Change of ownership, new account exists", "Sets chow_current_account only."),
+    ("chow_create", "Changed owner", "Creates a new account and links the old one to it."),
+    ("chow_link", "Sold by Bellhaven", "Sets chow_current_account only."),
     ("reparent", "Wrong parent", "Moves the existing account under Bellhaven."),
     ("create", "No CRM account yet", "Creates an account under Bellhaven."),
     ("duplicate", "Duplicates", "Marks the extra copy Inactive and points it at the one that stays."),
@@ -33,7 +33,9 @@ def change_rows(p):
     names = {r["account"]["account_id"]: r["account"]["name"] for r in p["compare"]}
     rows = []
 
+    # `more` rows are written or left alone too, but sit behind "See the evidence" so the page leads with the change.
     def add(label, before, after, empty="Empty", **extra):
+        before, after = (str(v or "").replace(" (Parent Account)", "") for v in (before, after))
         rows.append(dict(label=label, before=before, after=after, empty=empty, **extra))
     for field, (before, after) in p["changes"].items():
         if field == "parent_id":
@@ -43,26 +45,26 @@ def change_rows(p):
         else:
             add(LABELS[field], before, after)
     if new := p["create"]:
-        add("New account", "", new["name"], "Not in the CRM")
-        add("Its parent", "", config.PARENT_NAME, "Not in the CRM")
-        add("Its address", "", f"{new['billing_street']}, {new['billing_city']}, {new['billing_state']} {new['billing_zip']}", "Not in the CRM")
-        add("Its care type", "", new["care_type"], "Not in the CRM")
-        add("Its phone", "", new["phone"], "Not in the CRM")
+        add("New account", "", new["name"], "None")
+        add("Its parent", "", config.PARENT_NAME, more=True)
+        add("Its address", "", f"{new['billing_street']}, {new['billing_city']}, {new['billing_state']} {new['billing_zip']}", more=True)
+        add("Its care type", "", new["care_type"], more=True)
+        add("Its phone", "", new["phone"], more=True)
     if p["kind"] == "chow_create":
         add("Old account, CHOW link", "", "The new account's id")
-        add("Old account, the rest", "Parent, name, billing and status", "", kept=True)
+        add("Old account, the rest", "Parent, name, billing and status", "", kept=True, more=True)
     if admin := p.get("administrator"):
         for o in admin["old"]:
             add("Old administrator", f"{o['name']}, active", f"{o['name']}, inactive")
         if admin["existing_id"]:
             add("New administrator", f"{admin['name']}, already a contact", "", kept=True)
         else:
-            add("New administrator", "", f"{admin['name']}, active", "Not in the CRM")
-            add("Their email and phone", "", "Left blank", "Not in the CRM")
+            add("New administrator", "", f"{admin['name']}, active", "None")
+            add("Their email and phone", "", "Left blank", more=True)
         if admin["others"]:
-            add("Other contacts", ", ".join(admin["others"]), "", kept=True)
+            add("Other contacts", ", ".join(admin["others"]), "", kept=True, more=True)
     if p["note"]:
-        add("Note", "", p["note"], "Added to any existing note")
+        add("Note", "", p["note"], "Added to any existing note", more=True)
     return rows
 
 
@@ -103,7 +105,19 @@ def same_origin():
 @app.context_processor
 def helpers():
     return dict(labels=LABELS, crm_url=lambda i: f"{config.CRM_BROWSER}/{i}", live=config.CRM_BASE.startswith("https"),
-                demo=config.DEMO, change_rows=change_rows, evidence_rows=evidence_rows)
+                demo=config.DEMO, change_rows=change_rows, evidence_rows=evidence_rows,
+                short_name=short_name, lead=lead)
+
+
+def short_name(p):
+    """The facility, for the queue. The group heading already says what is proposed."""
+    own = p["kind"] in ("duplicate", "needs_review", "chow_link")
+    return p["account_name"] if own or not p["location"] else p["location"]["name"]
+
+
+def lead(p):
+    """The one reason that matters most. For a change of ownership that is the second line."""
+    return p["why"][1 if p["kind"] in ("chow_create", "chow_link") else 0].replace(" (Parent Account)", "")
 
 
 def queue(db):

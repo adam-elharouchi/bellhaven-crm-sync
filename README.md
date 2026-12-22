@@ -21,6 +21,8 @@ cp .env.example .env        # skip if .env is already there, then put the API to
 ./practice.sh                   # rehearse at http://127.0.0.1:5052 on a local copy
 ```
 
+In the review app, J and K move between proposals, A jumps to Approve and R to the reject reason.
+
 ## Files
 
 | File | Job |

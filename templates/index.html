@@ -10,14 +10,14 @@
 
 {% macro account_link(id) %}<a class="measured" href="{{ crm_url(id) }}" target="_blank" rel="noopener">{{ id }}</a>{% endmacro %}
 
-{% macro ledger(p) %}
-<div class="panel" tabindex="0" role="region" aria-label="What changes"><table class="ledger">
-<thead><tr><th scope="col">Field</th><th scope="col">CRM now</th><th scope="col">After approval</th></tr></thead><tbody>
-{% for r in change_rows(p) %}<tr><th scope="row">{{ r.label }}</th>
+{% macro ledger(p, more=false) %}{% set rows = change_rows(p)|selectattr('more')|list if more else change_rows(p)|rejectattr('more')|list %}{% if rows %}
+<table class="ledger" aria-label="{{ 'Also part of this change' if more else 'What changes' }}">
+<thead><tr><th scope="col"><span class="visually-hidden">Field</span></th><th scope="col">CRM now</th><th scope="col">After approval</th></tr></thead><tbody>
+{% for r in rows %}<tr><th scope="row">{{ r.label }}</th>
 {% if r.kept %}<td>{{ r.before }}</td><td class="none">Not changed</td>
-{% else %}<td {% if r.before %}class="was"{% endif %}>{% if r.before %}<del>{{ r.before }}</del>{% else %}<span class="none">{{ r.empty }}</span>{% endif %}</td>
-<td class="now"><ins>{{ r.after }}</ins>{% if r.id %}<span class="measured">{{ r.id }}</span>{% endif %}</td>{% endif %}</tr>
-{% endfor %}</tbody></table></div>
+{% else %}<td>{% if r.before %}<del>{{ r.before }}</del>{% else %}<span class="none">{{ r.empty }}</span>{% endif %}</td>
+<td><ins>{{ r.after }}</ins>{% if r.id %}<span class="measured">{{ r.id }}</span>{% endif %}</td>{% endif %}</tr>
+{% endfor %}</tbody></table>{% endif %}
 {% endmacro %}
 
 {% macro evidence(p) %}{% if p.location or p.compare %}
@@ -38,7 +38,7 @@
 <a href="/decided" {% if tab=='decided' %}aria-current="page"{% endif %}>Decided ({{ decided|length }})</a>
 <a href="/locations" {% if tab=='locations' %}aria-current="page"{% endif %}>All locations</a></nav>
 <div class="bar__end">
-{% set total = todo|length + decided|length %}{% if total %}<div class="progress small muted"><progress max="{{ total }}" value="{{ decided|length }}" aria-label="Decided so far"></progress><span class="num">{{ decided|length }} of {{ total }} decided</span></div>{% endif %}
+<span class="chip{% if live and not demo %} chip--person{% endif %}">{{ 'Read-only demo' if demo else 'Live CRM' if live else 'Practice' }}</span>
 <form method="post" action="/run"><button type="submit"{% if demo %} disabled{% endif %} class="btn" data-busy="Running">Run pipeline</button></form></div>
 </div></header>
 
@@ -46,37 +46,39 @@
 <div class="msgs">
 {% for c,m in get_flashed_messages(with_categories=true) %}<p class="msg msg--{{ c }}" role="status">{{ m.text }}{% if m.account_id %}<a href="{{ crm_url(m.account_id) }}" target="_blank" rel="noopener">Open in the CRM</a>{% endif %}</p>{% endfor %}
 {% if run %}{% if run.summary.error %}<p class="msg msg--bad">The last run failed at {{ run.at }}. Nothing was changed. {{ run.summary.error }}</p>{% endif %}
-{% for w in run.summary.warnings or [] %}<p class="msg msg--warn">{{ w }}</p>{% endfor %}{% endif %}
-<p class="msg">{% if demo %}<b>Read-only demo.</b> Test data and example decisions. The buttons are off here, the real app runs on the reviewer's machine.{% elif live %}<b>Live CRM.</b> Approve writes to it straight away.{% else %}<b>Practice mode.</b> This is a local copy, the real CRM is not connected.{% endif %}
-{% if run and not run.summary.error %} Last run {{ run.at }}, {{ run.summary.locations }} website locations and {{ run.summary.accounts }} CRM accounts.{% endif %}</p>
+{% endif %}
 </div>
 
 {% if tab=='review' %}
 {% if item %}
 <div class="review">
 <nav class="queue" aria-label="Proposals to review">
-{% for k,h,d,items in groups %}<h2>{{ h }}<span class="num">{{ items|length }}</span></h2><ul>
-{% for p in items %}<li><a href="/?p={{ p.key }}" {% if p.key==item.key %}aria-current="true"{% endif %}><span>{{ p.title }}</span>
-{% if p.status=='failed' %}<span class="chip chip--bad">Failed</span>{% elif p.caution or p.confidence!='High' %}<span class="chip chip--person">Check</span>{% endif %}</a></li>
-{% endfor %}</ul>{% endfor %}
+{% for k,h,d,items in groups %}<details {% if k==item.kind %}open{% endif %}><summary><span>{{ h }}</span><span class="num">{{ items|length }}</span></summary><ul>
+{% for p in items %}<li><a href="/?p={{ p.key }}" {% if p.key==item.key %}aria-current="true"{% endif %}><span>{{ short_name(p) }}</span>
+{% if p.status=='failed' %}<span class="chip chip--bad">Failed</span>{% endif %}</a></li>
+{% endfor %}</ul></details>{% endfor %}
 </nav>
 
 <article class="item" id="{{ item.key }}">
-<div class="item__top small muted"><span class="num">{{ position }} of {{ todo|length }}, {{ item.confidence|lower }} confidence</span>
+<div class="item__top small muted"><span class="num">{{ position }} of {{ todo|length }}</span>
 <span class="item__nav">{% if prev %}<a data-prev href="/?p={{ prev }}">Previous</a>{% endif %}{% if next %}<a data-next href="/?p={{ next }}">Next</a>{% endif %}</span></div>
-{% if item.status=='failed' %}<p class="msg msg--bad block" role="alert">The last attempt failed. {{ item.result.message }}</p>{% endif %}
+{% if item.status=='failed' %}<p class="msg msg--bad" role="alert">The last attempt failed. {{ item.result.message }}</p>{% endif %}
 <h1>{{ item.title }}</h1>
-<ul class="why">{% for w in item.why %}<li>{{ w }}</li>{% endfor %}</ul>
+<p class="lede">{{ lead(item) }}</p>
+{{ ledger(item) }}
 {% if item.caution %}<p class="caution"><b>Check first.</b> {{ item.caution }}</p>{% endif %}
-<section class="block"><h2>What changes</h2>{{ ledger(item) }}</section>
-<section class="block"><h2>Evidence</h2>{{ evidence(item) }}</section>
-{% if related %}<section class="block"><h2>Also proposed for this facility</h2><ul class="related">
-{% for r in related %}<li>{% if r.status in ('pending','failed') %}<a href="/?p={{ r.key }}">{{ r.title }}</a>{% else %}<span>{{ r.title }}</span><span class="chip {{ 'chip--ok' if r.status=='approved' else 'chip--bad' }}">{{ r.status|capitalize }}</span>{% endif %}</li>{% endfor %}</ul></section>{% endif %}
 <div class="decide">
-<p class="small muted">{{ effect }} <span class="keys"><kbd>J</kbd> <kbd>K</kbd> move, <kbd>A</kbd> <kbd>R</kbd> jump to approve or reject.</span></p>
-<form class="reject" method="post" action="/reject/{{ item.key }}"><input class="input"{% if demo %} disabled{% endif %} id="reason" name="reason" placeholder="Reason (optional)" aria-label="Reason for rejecting" autocomplete="off"><button type="submit"{% if demo %} disabled{% endif %} class="btn">Reject</button></form>
 <form method="post" action="/approve/{{ item.key }}"><button type="submit"{% if demo %} disabled{% endif %} class="btn btn--primary" id="approve" data-busy="Writing">Approve</button></form>
+<form method="post" action="/reject/{{ item.key }}"><button type="submit"{% if demo %} disabled{% endif %} class="btn">Reject</button>
+<input class="input"{% if demo %} disabled{% endif %} id="reason" name="reason" placeholder="Reason for rejecting (optional)" aria-label="Reason for rejecting" autocomplete="off"></form>
 </div>
+<details class="more"><summary>See the evidence</summary>
+<ul class="why">{% for w in item.why if w|replace(' (Parent Account)', '') != lead(item) %}<li>{{ w }}</li>{% endfor %}<li>{{ item.confidence }} confidence. {{ effect }}</li></ul>
+{{ ledger(item, true) }}
+{{ evidence(item) }}
+{% if related %}<h2>Also proposed for this facility</h2><ul class="related">
+{% for r in related %}<li>{% if r.status in ('pending','failed') %}<a href="/?p={{ r.key }}">{{ r.title }}</a>{% else %}<span>{{ r.title }}</span><span class="chip {{ 'chip--ok' if r.status=='approved' else 'chip--bad' }}">{{ r.status|capitalize }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+</details>
 </article></div>
 {% elif run %}
 <div class="empty"><h1>Nothing left to review.</h1>
@@ -94,11 +96,13 @@
 {% if p.result.account_id %}<a href="{{ crm_url(p.result.account_id) }}" target="_blank" rel="noopener">Open in the CRM</a>{% endif %}
 {% if p.create and p.created_id and p.created_id != p.result.account_id %}<a href="{{ crm_url(p.created_id) }}" target="_blank" rel="noopener">Open the new account</a>{% endif %}</p>
 {% elif p.reason %}<p class="small muted">Reason: {{ p.reason }}</p>{% endif %}
-<details><summary>See the proposal</summary><ul class="why">{% for w in p.why %}<li>{{ w }}</li>{% endfor %}</ul>{{ ledger(p) }}{{ evidence(p) }}</details></article>{% endfor %}</div>
+<details><summary>See the proposal</summary><ul class="why">{% for w in p.why %}<li>{{ w }}</li>{% endfor %}</ul>{{ ledger(p) }}{{ ledger(p, true) }}{{ evidence(p) }}</details></article>{% endfor %}</div>
 {% else %}<p>No decisions yet. Each one you make is listed here with its result.</p>{% endif %}</div>
 
 {% elif run and not run.summary.error %}
 <div class="page"><h1>Every website location</h1>
+<p class="muted">Last run {{ run.at }}. {{ run.summary.locations }} website locations and {{ run.summary.accounts }} CRM accounts.</p>
+{% for w in run.summary.warnings or [] %}<p class="msg msg--warn">{{ w }}</p>{% endfor %}
 <div class="panel" tabindex="0" role="region" aria-label="Every website location"><table><thead><tr><th scope="col">Location</th><th scope="col">City</th><th scope="col">CRM account</th><th scope="col">Result at last run</th></tr></thead><tbody>
 {% for r in run.summary.results %}<tr><td>{{ r.name }}</td><td>{{ r.city }}, {{ r.state }}</td><td>{% if r.account_id %}<a href="{{ crm_url(r.account_id) }}" target="_blank" rel="noopener">{{ r.account_name }}</a>{% else %}<span class="muted">None</span>{% endif %}</td><td>{{ r.outcome }}</td></tr>{% endfor %}</tbody></table></div>
 <section><h2>Differences this tool does not change</h2><p class="small muted">Phone and care type differences, for someone to check.</p>

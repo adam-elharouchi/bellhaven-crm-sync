@@ -82,6 +82,6 @@ I built this with Claude. I set the rules, the limits and the expected results, 
 
 Claude also entered the 35 decisions in the review app on my instruction. It approved Wooster first and read it back from the CRM before doing the rest.
 
-The 46 tests run the full approve, reject and re-run cycle on a local copy of the CRM, including the SOP cases. To check the administrator tests, I had Claude remove nine of its rules and safeguards one at a time. The tests missed two, so I had tests added, and now all nine are caught.
+The 47 tests run the full approve, reject and re-run cycle on a local copy of the CRM, including the SOP cases. To check the administrator tests, I had Claude remove nine of its rules and safeguards one at a time. The tests missed two, so I had tests added, and now all nine are caught.
 
 The scraper tests run the real scraper on a copy of the website, including pages that are missing or have changed layout. I had 13 parts of the scraper broken the same way. One was missed, so a test was added, and now all 13 are caught.

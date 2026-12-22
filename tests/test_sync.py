@@ -1,10 +1,12 @@
 import copy
 import json
+import re
 import sys
 import threading
 from pathlib import Path
 
 import pytest
+from markupsafe import escape
 from werkzeug.serving import make_server
 
 HERE = Path(__file__).parent
@@ -310,3 +312,13 @@ def test_approving_in_the_app_moves_to_the_next_item(env):
     assert r.location.endswith(f"p={order[3]}")
     assert "The last attempt failed" in web.get(r.location).get_data(as_text=True)
     assert web.get("/decided").status_code == web.get("/locations").status_code == 200
+
+
+def test_every_account_link_opens_a_readable_page():
+    fake = fake_crm.make_app()
+    web = fake.test_client()
+    for i, account in fake.acc.items():
+        r = web.get(f"/crm/{i}")
+        assert r.status_code == 200 and f"<h1>{escape(account['name'])}</h1>" in r.text
+        assert all(link in fake.acc for link in re.findall(r'href="/crm/([^"]+)"', r.text))
+    assert web.get("/crm/nope").status_code == 404

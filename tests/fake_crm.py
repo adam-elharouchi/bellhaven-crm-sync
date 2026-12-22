@@ -3,10 +3,10 @@ import json
 import sys
 from pathlib import Path
 
-from flask import Flask, jsonify, request
-from markupsafe import escape
+from flask import Flask, jsonify, render_template_string, request
 
 FIX = Path(__file__).parent / "fixtures"
+PAGE = (Path(__file__).parent / "crm_account.html").read_text()
 WRITABLE = {"name", "parent_id", "billing_street", "billing_city", "billing_state", "billing_zip", "care_type", "status",
             "phone", "chow_current_account", "duplicate_of_account", "note"}
 CONTACT_WRITABLE = {"account_id", "name", "title", "email", "phone", "is_active"}
@@ -66,8 +66,11 @@ def make_app():
 
     @app.get("/crm/<i>")
     def browse(i):
-        people = [c for c in contacts.values() if c["account_id"] == i]
-        return f"<pre>{escape(json.dumps(dict(view(acc[i]), contacts=people), indent=2))}</pre>"
+        if i not in acc:
+            return "Account not found", 404
+        return render_template_string(PAGE, a=acc[i], names={k: a["name"] for k, a in acc.items()},
+                                      people=[c for c in contacts.values() if c["account_id"] == i],
+                                      facilities=[a for a in acc.values() if a["parent_id"] == i])
 
     @app.patch("/accounts/<i>")
     def patch(i):

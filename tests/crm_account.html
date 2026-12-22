@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ a.name }}, practice CRM</title>
+<style>
+:root{--ink:#172b3a;--soft:#5a6b78;--line:#dbe3e8;--page:#eef3f5;--card:#fff;--bar:#1b5278;--link:#125a8c;--warn:#a32929}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--bar);color:var(--card);padding:.75rem 1.5rem}
+main{max-width:60rem;margin:0 auto;padding:1.5rem}
+h1{margin:0;font-size:1.6rem;overflow-wrap:anywhere}h2{font-size:1.1rem;margin:2rem 0 .75rem}
+.id,dt,th{color:var(--soft);font-size:.875rem;font-weight:400}.id{margin:.25rem 0 1.25rem}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(14rem,1fr));gap:1.25rem;margin:0;padding:1.5rem;background:var(--card);border:1px solid var(--line);border-radius:8px}
+dd{margin:0;overflow-wrap:anywhere}.due{color:var(--warn);font-weight:600}
+a{color:var(--link)}a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.scroll{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse}th,td{padding:.6rem 1rem;text-align:left}tr+tr td,tbody td{border-top:1px solid var(--line)}
+</style></head><body>
+{% macro account(id) %}{% if id %}<a href="/crm/{{ id }}">{{ names.get(id, id) }}</a>{% else %}None{% endif %}{% endmacro %}
+<header>Practice CRM, a local copy of test data</header>
+<main>
+<h1>{{ a.name }}</h1><p class="id">{{ a.account_id }}</p>
+<dl>
+<div><dt>Parent account</dt><dd>{{ account(a.parent_id) }}</dd></div>
+<div><dt>Status</dt><dd>{{ a.status or "Not set" }}</dd></div>
+<div><dt>Care type</dt><dd>{{ a.care_type or "Not set" }}</dd></div>
+<div><dt>Address</dt><dd>{{ a.billing_street or "Not set" }}<br>{{ a.billing_city }}{% if a.billing_state %}, {{ a.billing_state }}{% endif %} {{ a.billing_zip }}</dd></div>
+<div><dt>Phone</dt><dd>{{ a.phone or "Not set" }}</dd></div>
+<div><dt>Lifetime revenue</dt><dd>${{ "{:,.0f}".format(a.lifetime_revenue) }}</dd></div>
+<div><dt>Outstanding AR</dt><dd{% if a.outstanding_ar %} class="due"{% endif %}>${{ "{:,.0f}".format(a.outstanding_ar) }}</dd></div>
+<div><dt>Current account after change of ownership</dt><dd>{{ account(a.chow_current_account) }}</dd></div>
+<div><dt>Duplicate of</dt><dd>{{ account(a.duplicate_of_account) }}</dd></div>
+<div><dt>Note</dt><dd>{{ a.note or "None" }}</dd></div>
+</dl>
+{% if facilities %}<h2>Facilities ({{ facilities|length }})</h2>
+<div class="scroll"><table><thead><tr><th>Name</th><th>City</th><th>Status</th></tr></thead><tbody>
+{% for f in facilities %}<tr><td>{{ account(f.account_id) }}</td><td>{{ f.billing_city }}</td><td>{{ f.status }}</td></tr>{% endfor %}
+</tbody></table></div>{% endif %}
+<h2>Contacts ({{ people|length }})</h2>
+{% if people %}<div class="scroll"><table><thead><tr><th>Name</th><th>Title</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
+{% for c in people %}<tr><td>{{ c.name }}</td><td>{{ c.title }}</td><td>{{ c.email or "Blank" }}</td><td>{{ c.phone or "Blank" }}</td><td>{{ "Active" if c.is_active else "Inactive" }}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p>No contacts on this account.</p>{% endif %}
+</main></body></html>
